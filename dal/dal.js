@@ -370,7 +370,7 @@ var module = function () {
 
 			const request = new sql.Request(__database);
 
-			request.input('fileId', args.req.body.fileId);
+			request.input('fileId', args.req.body.fileId === undefined ? args.req.query.fileId : args.req.body.fileId);
 			request.input('userId', args.req.body.header.userId);
 
 			request.execute('v1_Files_Delete')

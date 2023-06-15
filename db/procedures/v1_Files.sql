@@ -681,3 +681,76 @@ END CATCH
 GO
 
 -- SET10
+
+-- SET11
+PRINT 'Executing dbo.v1_Files_Delete.PRC'
+GO
+
+IF EXISTS (SELECT * FROM sys.objects WHERE name = 'v1_Files_Delete' AND type = 'P')
+BEGIN
+	DROP PROCEDURE [dbo].[v1_Files_Delete]
+END
+GO
+
+CREATE PROCEDURE [dbo].[v1_Files_Delete]
+	@fileId INT,
+	@userId INT
+AS
+
+SET NOCOUNT ON
+
+BEGIN TRY
+		DECLARE @id INT = 0
+		DECLARE @role INT = 0
+		DECLARE @deleted INT = 0
+
+		SELECT TOP 1
+			@id = [fileId],
+			@role = [role]
+		FROM
+			[dbo].[tblFilesUsers]
+		WHERE
+			[fileId] = @fileId
+			AND
+			[userId] = @userId
+
+		IF (@@ROWCOUNT = 0)
+		BEGIN
+			SELECT 'You are not a user on this file' AS [message], 503 AS [code]
+			RETURN 0
+		END
+
+		IF (@role < 5)
+		BEGIN
+			SELECT 'Only owners can remove files' AS [message], 503 AS [code]
+			RETURN 0
+		END
+		
+	BEGIN TRANSACTION
+		DELETE FROM
+			[dbo].[tblFiles]
+		WHERE
+			[id] = @fileId
+
+		SET @deleted = @deleted + @@ROWCOUNT
+
+		DELETE FROM
+			[dbo].[tblFilesUsers]
+		WHERE
+			[fileId] = @fileId
+
+		SET @deleted = @deleted + @@ROWCOUNT
+	
+		SELECT @deleted AS [n]
+	COMMIT TRANSACTION
+	
+	RETURN 1
+END TRY
+
+BEGIN CATCH
+	SELECT Error_Message() AS [message], 503 AS [code]
+	ROLLBACK TRANSACTION
+	RETURN 0
+END CATCH
+
+-- SET11

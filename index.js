@@ -77,8 +77,8 @@ try {
                 if (__settings.authentication) {
                     app.use((req, res, next) => {
                         if (req.method != 'GET' && req.method != 'PUT') {
-                            if (req.path == '/drive/files/add') {
-                                req.originalUrl = '/drive/files/add';
+                            if (req.path == '/drive/files/add' || req.path == '/drive/files/delete') {
+                                req.originalUrl = req.path;
                                 req.body = {
                                     'header': {
                                         'appId': req.query.appId,
